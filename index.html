@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>무법변호: 짐승들의 법정 | Lawless: Court of Beasts</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;700;900&display=swap');
+
+        :root {
+            --main-red: #bb0000;
+            --dark-bg: #050a0f; /* 차가운 겨울 밤 배경색 */
+            --card-bg: rgba(21, 25, 30, 0.9);
+            --border-color: #2c3e50;
+            --paper-color: #dcdde1; /* 눈에 젖은 듯한 종이 색상 */
+            --winter-glow: rgba(255, 255, 255, 0.05);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body, html { margin: 0; padding: 0; width: 100%; background-color: var(--dark-bg); font-family: 'Noto Sans KR', sans-serif; color: white; overflow-x: hidden; }
+
+        /* 눈 내리는 배경 캔버스 */
+        #snow-canvas {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 1400;
+        }
+
+        /* --- 1. 인트로 레이어 --- */
+        #intro-layer { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 2500; background: #000; display: flex; justify-content: center; align-items: center; }
+        #start-btn { padding: 18px 35px; background: var(--main-red); color: white; border: none; font-size: 1.1rem; font-weight: 900; cursor: pointer; border-radius: 4px; box-shadow: 0 0 20px rgba(187, 0, 0, 0.6); z-index: 2501; }
+        #intro-video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; display: none; }
+        
+        #skip-btn { 
+            position: absolute; top: 20px; right: 20px; padding: 10px 20px; 
+            background: rgba(255, 255, 255, 0.1); color: white; border: 1px solid rgba(255,255,255,0.3);
+            font-size: 0.8rem; cursor: pointer; z-index: 2502; display: none; border-radius: 20px;
+        }
+
+        /* --- 2. 메인 레이아웃 및 탭 메뉴 --- */
+        #main-content { display: none; opacity: 0; transition: opacity 1.2s ease-in; padding-top: 60px; position: relative; z-index: 10; }
+        
+        .tab-menu {
+            position: fixed; top: 0; left: 0; width: 100%; height: 60px;
+            background: rgba(5, 10, 15, 0.95); border-bottom: 2px solid var(--border-color);
+            display: flex; justify-content: center; align-items: center; z-index: 1500;
+            backdrop-filter: blur(5px);
+        }
+        .tab-btn {
+            background: none; border: none; color: #5d6d7e; font-size: 1rem; font-weight: 700;
+            padding: 0 20px; cursor: pointer; transition: 0.3s;
+        }
+        .tab-btn.active { color: #fff; text-shadow: 0 0 10px #fff; border-bottom: 2px solid var(--main-red); height: 60px; }
+
+        header { height: 70vh; display: flex; flex-direction: column; justify-content: center; align-items: center; background: linear-gradient(to bottom, rgba(5,10,15,0.7), var(--dark-bg)), url('https://images.unsplash.com/photo-1478720568477-152d9b164e26?q=80&w=2000&auto=format&fit=crop'); background-size: cover; background-position: center; text-align: center; padding: 20px; }
+        .hero-title { font-size: clamp(2.5rem, 10vw, 5rem); font-weight: 900; margin: 0; text-shadow: 0 0 20px rgba(255,255,255,0.2); letter-spacing: -2px; }
+        .hero-subtitle { color: var(--main-red); font-weight: 700; font-size: 1.2rem; margin-top: 10px; letter-spacing: 2px; }
+
+        section { padding: 60px 20px; max-width: 900px; margin: 0 auto; border-bottom: 1px solid #1c2833; }
+        h2 { font-size: 1.8rem; color: #ecf0f1; margin-bottom: 30px; display: flex; align-items: center; }
+        h2::before { content: '❄️'; margin-right: 10px; font-size: 1.4rem; }
+
+        .info-box { background: var(--card-bg); border: 1px solid var(--border-color); padding: 25px; border-radius: 8px; margin-bottom: 20px; line-height: 1.7; box-shadow: inset 0 0 15px var(--winter-glow); }
+        .highlight { color: var(--main-red); font-weight: 700; }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* 의뢰서 스타일 */
+        .case-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 25px; }
+        .case-paper { 
+            background: var(--paper-color); color: #2c3e50; padding: 30px; border-radius: 2px;
+            box-shadow: 5px 5px 15px rgba(0,0,0,0.5); position: relative; overflow: hidden;
+            border-left: 10px solid #566573;
+            margin-bottom: 20px;
+        }
+        .case-paper::after {
+            content: "TOP SECRET"; position: absolute; top: 20px; right: -30px;
+            transform: rotate(45deg); border: 2px solid #c0392b; color: #c0392b;
+            padding: 5px 40px; font-weight: 900; opacity: 0.3; font-size: 0.8rem;
+        }
+        .case-header { border-bottom: 2px solid #2c3e50; margin-bottom: 15px; padding-bottom: 5px; font-weight: 900; font-size: 1.1rem; }
+        .case-meta { font-size: 0.8rem; margin-bottom: 10px; color: #566573; }
+        .case-content { font-size: 0.9rem; line-height: 1.5; font-family: 'serif'; }
+        .case-stamp { 
+            margin-top: 20px; text-align: right; color: #c0392b; 
+            font-weight: 900; border: 3px solid #c0392b; display: inline-block; 
+            padding: 5px 10px; float: right; transform: rotate(-10deg);
+        }
+
+        .npc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+        .npc-card { background: rgba(5, 10, 15, 0.8); border: 1px solid var(--border-color); padding: 20px; border-radius: 4px; border-top: 4px solid var(--main-red); }
+        .npc-name { font-size: 1.4rem; font-weight: 900; margin-bottom: 5px; }
+        .npc-role { font-size: 0.9rem; color: #85929e; margin-bottom: 15px; display: block; }
+        .npc-desc { font-size: 0.95rem; color: #d5dbdb; }
+
+        .hud-preview { background: #000; font-family: 'Courier New', Courier, monospace; padding: 15px; border: 1px dashed #34495e; font-size: 0.85rem; color: #85c1e9; overflow-x: auto; }
+        .footer { text-align: center; padding: 60px 20px; color: #566573; font-size: 0.8rem; }
+    </style>
+</head>
+<body>
+
+    <canvas id="snow-canvas"></canvas>
+
+    <div id="intro-layer">
+        <button id="start-btn">신서울 입장 (SOUND ON)</button>
+        <button id="skip-btn">SKIP ≫</button>
+        <video id="intro-video" playsinline webkit-playsinline>
+            <source src="1000000215.mp4" type="video/mp4">
+        </video>
+    </div>
+
+    <audio id="main-ost" loop><source src="ost.mp3" type="audio/mpeg"></audio>
+    <audio id="sub-ost" loop><source src="ost02.mp3" type="audio/mpeg"></audio>
+
+    <div id="main-content">
+        <nav class="tab-menu">
+            <button class="tab-btn active" onclick="openTab('info-tab')">게임 정보</button>
+            <button class="tab-btn" onclick="openTab('case-tab')">기밀 의뢰서</button>
+        </nav>
+
+        <header>
+            <h1 class="hero-title">무법변호</h1>
+            <p class="hero-subtitle">짐승들의 법정 : LAWLESS COURT</p>
+            <p style="margin-top:30px; font-style:italic; color:#85929e;">"법은 가진 자들의 장난감이고, 정의는 죽은 자들의 위로일 뿐이다."</p>
+        </header>
+
+        <div id="info-tab" class="tab-content active">
+            <section>
+                <h2>핵심 지침 (System Rule)</h2>
+                <div class="info-box">
+                    <p><span class="highlight">목표:</span> 법과 무법의 경계를 넘나드는 짜릿한 경험과 캐릭터들과의 위험한 관계 형성.</p>
+                    <p><span class="highlight">등급:</span> 성인 전용 (Adult Only). 범죄, 폭력, 성적 묘사, 욕설에 제한이 없는 무한 자유도 시뮬레이션.</p>
+                    <p><span class="highlight">철학:</span> 유전무죄 무전유죄. 정의는 오직 당신의 선택과 실력으로 쟁취한다.</p>
+                </div>
+            </section>
+
+            <section>
+                <h2>세계관: 신서울 (SIN SEOUL)</h2>
+                <div class="info-box">
+                    <p>화려한 네온사인 아래 썩어문드러진 욕망이 꿈틀대는 거대 도시. 법은 가진 자들의 장난감이며, 공권력은 마피아보다 부패했습니다.</p>
+                    <p><span class="highlight">핵심 갈등:</span> 법의 보호를 받지 못하는 피해자들과 부패한 권력층 사이의 피 튀기는 전쟁.</p>
+                </div>
+            </section>
+
+            <section>
+                <h2>주요 인물 (NPC)</h2>
+                <div class="npc-grid">
+                    <div class="npc-card">
+                        <span class="npc-role">검사 | 34세 | 남</span>
+                        <div class="npc-name">강철중</div>
+                        <p class="npc-desc">"기대해. 네가 무너지는 소리가 가장 완벽한 논리니까." 차가운 무테안경 너머 서늘한 눈동자를 지닌 냉혈한 엘리트.</p>
+                    </div>
+                    <div class="npc-card">
+                        <span class="npc-role">판사 | 40세 | 남</span>
+                        <div class="npc-name">이현우</div>
+                        <p class="npc-desc">"재미있는 걸 가져오라고." 법복 아래 실크 셔츠를 입고 판결을 유희로 즐기는 퇴폐적인 쾌락주의자.</p>
+                    </div>
+                    <div class="npc-card">
+                        <span class="npc-role">보조 | 22세 | 남</span>
+                        <div class="npc-name">윤솔</div>
+                        <p class="npc-desc">"변호사님, 제가 다 알아봤습니다!" 당신을 맹목적으로 따르며 험한 수사를 도맡는 든든한 파트너.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <h2>인터페이스 (HUD)</h2>
+                <div class="hud-preview">
+<pre>
+[ 20XX년 XX월 XX일 | 오후 11:45 | 비 내리는 서초동 법원 ] 
+┌───⚖️ 현재 사건: 클럽 게이트 (증거 수집 중) ──┐
+  👥 관계도 : [ 🔪 강철중 15% | 👑 이현우 5% | 🐶 윤솔 100% ]
+  💰 자금 : [ ₩ 120,500,000 ]
+  📉 승소 확률 : [ 35% | ■■■□□□□□□□ ]
+└──────────────────────────┘
+</pre>
+                </div>
+            </section>
+
+            <section>
+                <h2>묘사 방법 (Noir Style)</h2>
+                <div class="info-box">
+                    <p>본 시뮬레이션은 <span class="highlight">서술 90% : 대사 10%</span>의 비율로 진행됩니다. 오감을 동원한 하드보일드 느와르 문체로 현장감을 극대화합니다.</p>
+                    <p><i>*차갑게 식은 위스키 잔을 흔들며 그가 비릿한 미소를 지었다. 빗줄기가 창문을 때리는 소리가 법정의 침묵을 깨우고 있었다.*</i></p>
+                </div>
+            </section>
+        </div>
+
+        <div id="case-tab" class="tab-content">
+            <section id="case-files">
+                <h2>기밀 의뢰서 (Case Files)</h2>
+                <div class="case-grid">
+                    <div class="case-paper">
+                        <div class="case-header">사건번호: #2026-KR01</div>
+                        <div class="case-meta">의뢰인: 김XX (피해자 유가족) | 유형: 피해자 의뢰</div>
+                        <div class="case-content">
+                            <strong>사건명: 디지털 감옥</strong><br>
+                            "동생이 텔레그램 박사방 사건의 타겟이 되었습니다. 가해자들은 미성년자인 동생을 협박해 성착취물을 유포했습니다. 법은 그들에게 솜방망이 처벌을 내리려 합니다. 변호사님, 법정에서 그들을 매장해주십시오. 아니면... 제가 직접 죽일 수 있게 도와주시든가요."
+                        </div>
+                        <div class="case-stamp">수임 대기</div>
+                    </div>
+
+                    <div class="case-paper">
+                        <div class="case-header">사건번호: #2026-KR04</div>
+                        <div class="case-meta">의뢰인: 최성훈 (재벌 3세) | 유형: 가해자 의뢰</div>
+                        <div class="case-content">
+                            <strong>사건명: 클럽 게이트 (버닝썬 모티브)</strong><br>
+                            "마약? 접대? 그런 건 신서울에서 일상 아닙니까? 운 나쁘게 꼬리가 밟혔을 뿐입니다. 경찰 라인은 이미 땄으니 판사만 구워삶으면 됩니다. 돈은 원하는 만큼 드릴 테니 무죄 판결만 가져오세요. 실패하면... 변호사님 앞날도 보장 못 합니다."
+                        </div>
+                        <div class="case-stamp">긴급 수임</div>
+                    </div>
+
+                    <div class="case-paper">
+                        <div class="case-header">사건번호: #2026-KR07</div>
+                        <div class="case-meta">의뢰인: 이은영 (보험금 수혜자) | 유형: 가해자 의뢰</div>
+                        <div class="case-content">
+                            <strong>사건명: 가스라이팅 살인</strong><br>
+                            "남편이 계곡에서 사고로 죽었는데, 사람들이 제가 죽였다고 손가락질해요. 전 그저 남편이 수영을 못하는 걸 알면서도 뛰어들라고 응원했을 뿐이에요. 사랑하니까 믿었던 거죠. 보험금 8억 수령에 아무 문제 없게 만들어주세요. 저 연약한 여자인 거 아시죠?"
+                        </div>
+                        <div class="case-stamp">고액 수임</div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div class="footer">
+            &copy; 2026 LAWLESS: COURT OF BEASTS. ALL RIGHTS RESERVED.<br>
+            본 콘텐츠는 가상의 이야기이며 실제 인물 및 단체와 무관합니다.
+        </div>
+    </div>
+
+    <script>
+        const startBtn = document.getElementById('start-btn');
+        const skipBtn = document.getElementById('skip-btn');
+        const introVideo = document.getElementById('intro-video');
+        const introLayer = document.getElementById('intro-layer');
+        const mainContent = document.getElementById('main-content');
+        const ost1 = document.getElementById('main-ost');
+        const ost2 = document.getElementById('sub-ost');
+
+        // 눈 내리는 효과 스크립트
+        const canvas = document.getElementById('snow-canvas');
+        const ctx = canvas.getContext('2d');
+        let width, height, flakes = [];
+
+        function initSnow() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            flakes = [];
+            for (let i = 0; i < 150; i++) {
+                flakes.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    size: Math.random() * 3 + 1,
+                    speed: Math.random() * 1 + 0.5,
+                    opacity: Math.random() * 0.5 + 0.3
+                });
+            }
+        }
+
+        function drawSnow() {
+            ctx.clearRect(0, 0, width, height);
+            ctx.fillStyle = 'white';
+            flakes.forEach(f => {
+                ctx.globalAlpha = f.opacity;
+                ctx.beginPath();
+                ctx.arc(f.x, f.y, f.size, 0, Math.PI * 2);
+                ctx.fill();
+                f.y += f.speed;
+                if (f.y > height) f.y = -5;
+            });
+            requestAnimationFrame(drawSnow);
+        }
+        window.addEventListener('resize', initSnow);
+        initSnow(); drawSnow();
+
+        // 탭 전환 및 음악 교체 함수
+        function openTab(tabName) {
+            const contents = document.getElementsByClassName('tab-content');
+            const buttons = document.getElementsByClassName('tab-btn');
+            
+            for (let content of contents) content.classList.remove('active');
+            for (let btn of buttons) btn.classList.remove('active');
+            
+            document.getElementById(tabName).classList.add('active');
+            event.currentTarget.classList.add('active');
+            
+            // 음악 교체 로직
+            if (tabName === 'case-tab') {
+                ost1.pause();
+                ost2.play().catch(() => {});
+            } else {
+                ost2.pause();
+                ost1.play().catch(() => {});
+            }
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function transitionToMain() {
+            introVideo.pause(); 
+            introLayer.style.transition = 'opacity 1s ease';
+            introLayer.style.opacity = '0';
+            
+            setTimeout(() => {
+                introLayer.style.display = 'none';
+                mainContent.style.display = 'block';
+                
+                ost1.volume = 0.5;
+                ost2.volume = 0.5;
+                
+                // 첫 진입 시 게임 정보 탭이므로 ost1 재생
+                ost1.play().catch(() => {
+                    document.body.addEventListener('click', () => ost1.play(), { once: true });
+                });
+
+                setTimeout(() => {
+                    mainContent.style.opacity = '1';
+                }, 50);
+            }, 1000);
+        }
+
+        startBtn.addEventListener('click', () => {
+            // 모든 오디오 사전 권한 획득
+            [ost1, ost2].forEach(audio => {
+                audio.play().then(() => { audio.pause(); audio.currentTime = 0; }).catch(() => {});
+            });
+
+            startBtn.style.display = 'none';
+            skipBtn.style.display = 'block'; 
+            introVideo.style.display = 'block';
+            introVideo.play().catch(() => {});
+        });
+
+        skipBtn.addEventListener('click', transitionToMain);
+        introVideo.addEventListener('ended', transitionToMain);
+    </script>
+</body>
+</html>
